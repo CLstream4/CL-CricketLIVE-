@@ -31,7 +31,11 @@
         .btn-whatsapp-banner svg { width: 16px; height: 16px; fill: #fff; }
         .btn-whatsapp-banner:hover { background: #0ea5e9; }
 
-        .controls { width: 100%; max-width: 950px; margin: 0 auto; padding: 8px 12px; }
+        .controls { width: 100%; max-width: 950px; margin: 0 auto; padding: 8px 12px; display: flex; flex-direction: column; gap: 8px; }
+        .search-input { width: 100%; padding: 10px 14px; background: #0f172a; border: 1px solid #334155; color: #fff; border-radius: 8px; font-size: 0.9rem; outline: none; transition: border-color 0.2s; }
+        .search-input:focus { border-color: #38bdf8; }
+        .search-input::placeholder { color: #64748b; }
+
         .btn-copy { width: 100%; padding: 12px; background: #1e293b; border: 1px solid #334155; color: #38bdf8; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.9rem; transition: 0.2s; }
         .btn-copy:hover { background: #334155; }
 
@@ -43,6 +47,11 @@
         .channel-btn { padding: 14px; background: #1e293b; border: 1px solid transparent; color: #fff; border-radius: 8px; cursor: pointer; font-size: 0.95rem; text-align: center; font-weight: 600; transition: 0.2s; }
         .channel-btn:hover { background: #273549; }
         .channel-btn.active { background: #0284c7; border-color: #0ea5e9; box-shadow: 0 0 12px rgba(2, 132, 199, 0.4); }
+
+        .empty-state { grid-column: 1 / -1; text-align: center; padding: 20px; color: #94a3b8; font-size: 0.9rem; }
+
+        .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(20px); background: #0f172a; color: #38bdf8; border: 1px solid #0284c7; padding: 10px 18px; border-radius: 10px; font-size: 0.85rem; font-weight: 600; opacity: 0; pointer-events: none; transition: 0.25s ease; z-index: 100000; box-shadow: 0 10px 25px rgba(0,0,0,0.5); max-width: 90%; text-align: center; }
+        .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
         .popup-overlay { position: fixed; inset: 0; background: rgba(4, 6, 10, 0.9); backdrop-filter: blur(12px); display: flex; align-items: center; justify-content: center; z-index: 99999; visibility: hidden; opacity: 0; transition: 0.3s; }
         .popup-overlay.show { visibility: visible; opacity: 1; }
@@ -93,6 +102,7 @@
         </div>
 
         <div class="controls">
+            <input type="search" id="channelSearch" class="search-input" placeholder="Search channels (e.g., Star, Sony, Willow, TNT)..." oninput="renderChannels()">
             <button class="btn-copy" onclick="copyLink()">Copy Active Channel Share Link</button>
         </div>
 
@@ -105,6 +115,8 @@
 
         <div class="channel-list" id="channelList"></div>
     </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
     <div class="popup-overlay show" id="popup">
         <div class="popup-box">
@@ -156,7 +168,7 @@
             { id: 'smax_hd', name: 'Sony Max HD', url: 'https://sonucdn-v2.pages.dev/star?id=SMAX' },
             { id: 'ten5_hd', name: 'Sony Ten 5', url: 'https://suniliv.pages.dev/ptest1?id=sony-ten-5' },
             { id: 'willow', name: 'Willow Sports', url: 'https://tv4wav2.pages.dev/?link=21' },
-            { id: 'willow_ios', name: 'Willow !OS', url: 'https://sonucdn-v6.pages.dev/addon?id=B0HRNV9VKC' },
+            { id: 'willow_ios', name: 'Willow !OS', url: 'https://sportlink-json.pages.dev/ios?url=https://amg01269-amg01269c1-sportstribal-emea-5204.playouts.now.amagi.tv/playlist/amg01269-willowtvfast-willowplus-sportstribalemea/playlist.m3u8' },
             { id: 'willow_cric', name: 'Willow Cricbuzz', url: 'https://allrounder2-0.pages.dev/cricket/willow' },
             { id: 'fancode', name: 'FanCode', url: 'https://premiumplugx.me/sliv/player.html?id=ten3-hd.sonyliv' },
             { id: 'fancode_eng', name: 'FanCode Eng', url: 'https://livedekhoo.pages.dev/TNT4' },
@@ -165,7 +177,7 @@
             { id: 'ptv_sports', name: 'PTV Sports', url: 'https://tv4wav2.pages.dev/?link=36' },
             { id: 'ten_cricket', name: 'Ten Cricket', url: 'https://tv4wav2.pages.dev/?data4=17' },
             { id: 'willow_extra', name: 'Willow Extra', url: 'https://allrounder3-0.pages.dev/cricket/tnt-1' },
-            { id: 'cpl', name: 'CPL', url: 'https://sportlink10-ajp.pages.dev/w?id=B0HT755ZQ1' },
+            { id: 'cpl', name: 'CPL', url: 'https://fancodee1.pages.dev/Fc/?url=https%3A%2F%2Fin-mc-vod.fancode.com%2Fmumbai%2F4251179_english_hls_b2f97eedc983853_1ta-di_h264%2Findex.m3u8%7CUser-Agent%3DReactNativeVideo%2F9.11.1%20(Linux%3BAndroid%2013)%20AndroidXMedia3%2F1.6.1%26Referer%3Dhttps%3A%2F%2Ffancode.com%2F' },
             { id: 'flow_sports', name: 'Flow Sports', url: 'https://allinone-sports3.pages.dev/player?url=https%3A%2F%2Fotte.cache.aiv-cdn.net%2Fiad-nitro%2Flive%2Fclients%2Fdash%2Fenc%2Frhf2dwosdt%2Fout%2Fv1%2Fee550d2a68d846c797e6ce4de2e8b76d%2Fcenc.mpd&name=TNT+SPORTS+FHD&title=Australia+Vs+England&category=Cricket&kid=69a5aa835a061ce64a630d1046727e40&key=d02feac8a999bd06bf4059bf33411749&user_agent=Mozilla%2F5.0+%28Windows+NT+10.0%3B+Win64%3B+x64%29+AppleWebKit%2F537.36+%28KHTML%2C+like+Gecko%29+Chrome%2F149.0.0.0+Safari%2F537.36&type=mpd' },
             { id: 'liv_1', name: 'LIV 1', url: 'https://sonucdn-v5.pages.dev/star?id=STEN1' },
             { id: 'liv_2', name: 'LIV 2', url: 'https://sonucdn-v5.pages.dev/star?id=STEN2' },
@@ -178,7 +190,7 @@
             { id: 'a_sports', name: 'A Sports', url: 'https://tv4wav2.pages.dev/?link=33' },
             { id: 'fox_sports', name: 'Fox Sports', url: 'https://sonucdn-v6.pages.dev/channel/ios' },
             { id: 'kayo_sports', name: 'Kayo Sports', url: 'https://allinone-sports3.pages.dev/player?url=https%3A%2F%2Flive.msnetworks.net%2Fa-sports%2Fmaster.m3u8&name=WILLOW+ALT&title=ABU+DHABI+T10+LEAGUE+Vs+ABU+DHABI+T10+LEAGUE&category=Cricket&type=hls' },
-            { id: 'starz_play', name: 'Starz Play', url: 'https://sportlink10-ajp.pages.dev/w?id=B0HSBCC3QL' },
+            { id: 'starz_play', name: 'Starz Play', url: 'https://sonucdn-v6.pages.dev/addon?id=B0HRNV9VKC' },
             { id: 'famcode_live', name: 'Famcode Live', url: 'https://allinone-sports3.pages.dev/player?url=https%3A%2F%2Fotte.cache.aiv-cdn.net%2Fiad-nitro%2Flive%2Fclients%2Fdash%2Fenc%2Fb3b3fkmrbl%2Fout%2Fv1%2F1084d5c9a97a4c5b9f9554c88f486646%2Fcenc.mpd&name=FANCODE+FHD&title=Australia+Vs+England&category=Cricket&kid=82dfca238e8c4b430a3269db71965db9&key=a00b28caf4ac628e77a553d440c0ddca&user_agent=Mozilla%2F5.0+%28Windows+NT+10.0%3B+Win64%3B+x64%29+AppleWebKit%2F537.36+%28KHTML%2C+like+Gecko%29+Chrome%2F149.0.0.0+Safari%2F537.36&type=mpd' },
             { id: 'euro_sport_hd', name: 'Euro Sport HD', url: 'https://allinone-sports3.pages.dev/player?url=https%3A%2F%2Fwbd.skandha.tv%2FEuroSport_HD%2FEuroSport_HD.isml%2F.mpd&name=EUROSPORT+FHD&title=WBBL+Vs+WBBL&category=Cricket&kid=12ed56d780abcfebcd23aa27e4ac5015&key=6784567890abcfebcd23aa27e4ac2814&type=mpd' },
             { id: 'premier_sports_2', name: 'Premier Sports 2', url: 'https://allinone-sports3.pages.dev/player?url=https%3A%2F%2Fotte.cache.aiv-cdn.net%2Fiad-nitro%2Flive%2Fclients%2Fdash%2Fenc%2Fbcj3iscpd6%2Fout%2Fv1%2Ffcd137b391214f7cb99dd4d7be90ca87%2Fcenc.mpd&name=PREMIERE2+SPORTS+FHD&title=ABU+DHABI+T10+LEAGUE+Vs+ABU+DHABI+T10+LEAGUE&category=Cricket&kid=1a5df53609ebc9857898c490f4724918&key=77f62980d582ec541280796acf8b2d19&user_agent=Mozilla%2F5.0+%28Windows+NT+10.0%3B+Win64%3B+x64%29+AppleWebKit%2F537.36+%28KHTML%2C+like+Gecko%29+Chrome%2F149.0.0.0+Safari%2F537.36&type=mpd' },
@@ -195,21 +207,44 @@
             { id: 'silh_tv', name: 'Silh TV', url: 'https://tv4wav2.pages.dev/?link=31' },
             { id: 'ten_c7', name: 'Ten C7', url: 'https://matcheslinkz.pages.dev/m3u8/?url=https%3A%2F%2Flive.msnetworks.net%2Ften-sports%2Fmaster.m3u8' },
             { id: 'ptv_cricket', name: 'PTV Cricket', url: 'https://allinone-sports3.pages.dev/player?url=https%3A%2F%2Flive.msnetworks.net%2Fptv-sports%2Fmaster.m3u8&name=PTV+SPORTS+HD&title=Sri+Lanka+A+Vs+Pakistan+A&category=Cricket&type=hls' },
-            { id: 'fc_aq', name: 'FC AQ', url: 'https://fancodee1.pages.dev/Fc/?url=https%3A%2F%2Fin-mc-vod.fancode.com%2Fmumbai%2F4251063_english_hls_d93f0a5fe437988_1ta-di_h264%2Findex.m3u8%7CUser-Agent%3DReactNativeVideo%2F9.11.1%20(Linux%3BAndroid%2013)%20AndroidXMedia3%2F1.6.1%26Referer%3Dhttps%3A%2F%2Ffancode.com%2F' },
+            { id: 'fc_aq', name: 'FC AQ', url: 'https://fancodee1.pages.dev/Fc/?url=https%3A%2F%2Fin-mc-vod.fancode.com%2Fmumbai%2F4251178_english_hls_6d0e32247a56446_1ta-di_h264%2Findex.m3u8%7CUser-Agent%3DReactNativeVideo%2F9.11.1%20(Linux%3BAndroid%2013)%20AndroidXMedia3%2F1.6.1%26Referer%3Dhttps%3A%2F%2Ffancode.com%2F' },
             { id: 'siyanta_tv', name: 'Siyanta TV', url: 'https://tv4wav2.pages.dev?link=32' }
         ];
 
         const channelMap = Object.fromEntries(CHANNELS.map(ch => [ch.id, ch.url]));
         let activeId = CHANNELS[0].id;
+        let toastTimer = null;
 
         const videoContainer = document.getElementById('videoContainer');
         const channelListEl = document.getElementById('channelList');
+        const searchInputEl = document.getElementById('channelSearch');
         const popupEl = document.getElementById('popup');
         const playerEl = document.getElementById('player');
+        const toastEl = document.getElementById('toast');
+
+        function showToast(message) {
+            toastEl.textContent = message;
+            toastEl.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2600);
+        }
 
         function renderChannels() {
+            const query = (searchInputEl ? searchInputEl.value : '').trim().toLowerCase();
+            const filtered = query
+                ? CHANNELS.filter(ch => ch.name.toLowerCase().includes(query) || ch.id.toLowerCase().includes(query))
+                : CHANNELS;
+
             channelListEl.innerHTML = '';
-            CHANNELS.forEach(ch => {
+            if (!filtered.length) {
+                const empty = document.createElement('div');
+                empty.className = 'empty-state';
+                empty.textContent = 'No matching channels found.';
+                channelListEl.appendChild(empty);
+                return;
+            }
+
+            filtered.forEach(ch => {
                 const btn = document.createElement('button');
                 btn.className = 'channel-btn' + (ch.id === activeId ? ' active' : '');
                 btn.textContent = ch.name;
@@ -222,11 +257,15 @@
         window.addEventListener('DOMContentLoaded', () => {
             const params = new URLSearchParams(window.location.search);
             const shareId = params.get('share');
-            if (shareId && channelMap[shareId]) {
-                document.body.classList.add('share-mode');
-                activeId = shareId;
-                applyWillowFix(activeId);
-                playerEl.src = channelMap[shareId];
+            if (shareId) {
+                if (channelMap[shareId]) {
+                    document.body.classList.add('share-mode');
+                    activeId = shareId;
+                    applyWillowFix(activeId);
+                    playerEl.src = channelMap[shareId];
+                } else {
+                    showToast('Shared channel not found; loaded default stream.');
+                }
             }
             renderChannels();
             popupEl.classList.add('show');
@@ -251,8 +290,7 @@
         function loadCh(url, id, btn) {
             activeId = id;
             applyWillowFix(id);
-            playerEl.src = '';
-            setTimeout(() => { playerEl.src = url; }, 50);
+            playerEl.src = url;
             document.querySelectorAll('.channel-btn').forEach(b => b.classList.remove('active'));
             if (btn) btn.classList.add('active');
         }
@@ -265,7 +303,7 @@
             const cleanShareUrl = getShareUrl();
             if (navigator.clipboard && navigator.clipboard.writeText) {
                 navigator.clipboard.writeText(cleanShareUrl)
-                    .then(() => alert('Link copied: ' + cleanShareUrl))
+                    .then(() => showToast('Link copied: ' + cleanShareUrl))
                     .catch(() => fallbackCopy(cleanShareUrl));
             } else {
                 fallbackCopy(cleanShareUrl);
@@ -279,7 +317,7 @@
             input.select();
             document.execCommand('copy');
             document.body.removeChild(input);
-            alert('Link copied: ' + text);
+            showToast('Link copied: ' + text);
         }
 
         function shareToWhatsAppDirect() {
