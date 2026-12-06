@@ -31,11 +31,7 @@
         .btn-whatsapp-banner svg { width: 16px; height: 16px; fill: #fff; }
         .btn-whatsapp-banner:hover { background: #0ea5e9; }
 
-        .controls { width: 100%; max-width: 950px; margin: 0 auto; padding: 8px 12px; display: flex; flex-direction: column; gap: 8px; }
-        .search-input { width: 100%; padding: 10px 14px; background: #0f172a; border: 1px solid #334155; color: #fff; border-radius: 8px; font-size: 0.9rem; outline: none; transition: border-color 0.2s; }
-        .search-input:focus { border-color: #38bdf8; }
-        .search-input::placeholder { color: #64748b; }
-
+        .controls { width: 100%; max-width: 950px; margin: 0 auto; padding: 8px 12px; }
         .btn-copy { width: 100%; padding: 12px; background: #1e293b; border: 1px solid #334155; color: #38bdf8; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.9rem; transition: 0.2s; }
         .btn-copy:hover { background: #334155; }
 
@@ -47,11 +43,6 @@
         .channel-btn { padding: 14px; background: #1e293b; border: 1px solid transparent; color: #fff; border-radius: 8px; cursor: pointer; font-size: 0.95rem; text-align: center; font-weight: 600; transition: 0.2s; }
         .channel-btn:hover { background: #273549; }
         .channel-btn.active { background: #0284c7; border-color: #0ea5e9; box-shadow: 0 0 12px rgba(2, 132, 199, 0.4); }
-
-        .empty-state { grid-column: 1 / -1; text-align: center; padding: 20px; color: #94a3b8; font-size: 0.9rem; }
-
-        .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(20px); background: #0f172a; color: #38bdf8; border: 1px solid #0284c7; padding: 10px 18px; border-radius: 10px; font-size: 0.85rem; font-weight: 600; opacity: 0; pointer-events: none; transition: 0.25s ease; z-index: 100000; box-shadow: 0 10px 25px rgba(0,0,0,0.5); max-width: 90%; text-align: center; }
-        .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
         .popup-overlay { position: fixed; inset: 0; background: rgba(4, 6, 10, 0.9); backdrop-filter: blur(12px); display: flex; align-items: center; justify-content: center; z-index: 99999; visibility: hidden; opacity: 0; transition: 0.3s; }
         .popup-overlay.show { visibility: visible; opacity: 1; }
@@ -102,7 +93,6 @@
         </div>
 
         <div class="controls">
-            <input type="search" id="channelSearch" class="search-input" placeholder="Search channels (e.g., Star, Sony, Willow, TNT)..." oninput="renderChannels()">
             <button class="btn-copy" onclick="copyLink()">Copy Active Channel Share Link</button>
         </div>
 
@@ -115,8 +105,6 @@
 
         <div class="channel-list" id="channelList"></div>
     </div>
-
-    <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
     <div class="popup-overlay show" id="popup">
         <div class="popup-box">
@@ -213,38 +201,15 @@
 
         const channelMap = Object.fromEntries(CHANNELS.map(ch => [ch.id, ch.url]));
         let activeId = CHANNELS[0].id;
-        let toastTimer = null;
 
         const videoContainer = document.getElementById('videoContainer');
         const channelListEl = document.getElementById('channelList');
-        const searchInputEl = document.getElementById('channelSearch');
         const popupEl = document.getElementById('popup');
         const playerEl = document.getElementById('player');
-        const toastEl = document.getElementById('toast');
-
-        function showToast(message) {
-            toastEl.textContent = message;
-            toastEl.classList.add('show');
-            clearTimeout(toastTimer);
-            toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2600);
-        }
 
         function renderChannels() {
-            const query = (searchInputEl ? searchInputEl.value : '').trim().toLowerCase();
-            const filtered = query
-                ? CHANNELS.filter(ch => ch.name.toLowerCase().includes(query) || ch.id.toLowerCase().includes(query))
-                : CHANNELS;
-
             channelListEl.innerHTML = '';
-            if (!filtered.length) {
-                const empty = document.createElement('div');
-                empty.className = 'empty-state';
-                empty.textContent = 'No matching channels found.';
-                channelListEl.appendChild(empty);
-                return;
-            }
-
-            filtered.forEach(ch => {
+            CHANNELS.forEach(ch => {
                 const btn = document.createElement('button');
                 btn.className = 'channel-btn' + (ch.id === activeId ? ' active' : '');
                 btn.textContent = ch.name;
@@ -257,15 +222,11 @@
         window.addEventListener('DOMContentLoaded', () => {
             const params = new URLSearchParams(window.location.search);
             const shareId = params.get('share');
-            if (shareId) {
-                if (channelMap[shareId]) {
-                    document.body.classList.add('share-mode');
-                    activeId = shareId;
-                    applyWillowFix(activeId);
-                    playerEl.src = channelMap[shareId];
-                } else {
-                    showToast('Shared channel not found; loaded default stream.');
-                }
+            if (shareId && channelMap[shareId]) {
+                document.body.classList.add('share-mode');
+                activeId = shareId;
+                applyWillowFix(activeId);
+                playerEl.src = channelMap[shareId];
             }
             renderChannels();
             popupEl.classList.add('show');
@@ -290,7 +251,8 @@
         function loadCh(url, id, btn) {
             activeId = id;
             applyWillowFix(id);
-            playerEl.src = url;
+            playerEl.src = '';
+            setTimeout(() => { playerEl.src = url; }, 50);
             document.querySelectorAll('.channel-btn').forEach(b => b.classList.remove('active'));
             if (btn) btn.classList.add('active');
         }
@@ -303,7 +265,7 @@
             const cleanShareUrl = getShareUrl();
             if (navigator.clipboard && navigator.clipboard.writeText) {
                 navigator.clipboard.writeText(cleanShareUrl)
-                    .then(() => showToast('Link copied: ' + cleanShareUrl))
+                    .then(() => alert('Link copied: ' + cleanShareUrl))
                     .catch(() => fallbackCopy(cleanShareUrl));
             } else {
                 fallbackCopy(cleanShareUrl);
@@ -317,7 +279,7 @@
             input.select();
             document.execCommand('copy');
             document.body.removeChild(input);
-            showToast('Link copied: ' + text);
+            alert('Link copied: ' + text);
         }
 
         function shareToWhatsAppDirect() {
